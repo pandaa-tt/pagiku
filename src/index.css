@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-primary: #0e5fab;
+  --color-primary-container: #6ca8f9;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #003c72;
+  --color-primary-fixed: #d4e3ff;
+  --color-primary-fixed-dim: #a5c8ff;
+  --color-on-primary-fixed: #001c3a;
+  --color-on-primary-fixed-variant: #004785;
+
+  --color-secondary: #3f608c;
+  --color-secondary-container: #abcbfe;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #355582;
+  --color-secondary-fixed: #d4e3ff;
+  --color-on-secondary-fixed-variant: #264873;
+
+  --color-tertiary: #006e1f;
+  --color-tertiary-container: #34be4a;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-fixed: #79fe80;
+  --color-tertiary-fixed-dim: #5be067;
+  --color-on-tertiary-container: #004611;
+  --color-on-tertiary-fixed: #002205;
+
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+  --color-on-error: #ffffff;
+  --color-on-error-container: #93000a;
+
+  --color-surface: #f7f9ff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #eff4fd;
+  --color-surface-container: #e9eef7;
+  --color-surface-container-high: #e3e9f1;
+  --color-surface-container-highest: #dde3eb;
+  --color-surface-variant: #dde3eb;
+
+  --color-on-surface: #161c22;
+  --color-on-surface-variant: #414751;
+  --color-outline: #727782;
+  --color-outline-variant: #c1c6d3;
+  --color-inverse-surface: #2b3138;
+  --color-inverse-on-surface: #ecf1fa;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: var(--font-display);
+  }
+  button:not(:disabled) {
+    transition-property: transform, scale, background-color, border-color, color, box-shadow, opacity, filter;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@keyframes modal-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dropdown-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes view-pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes check-pop {
+  0% {
+    transform: scale(0.65);
+  }
+  65% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-modal-backdrop {
+  animation: modal-backdrop-in 200ms ease-out both;
+}
+
+.animate-modal-pop {
+  animation: modal-pop-in 360ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.animate-dropdown-pop {
+  transform-origin: top right;
+  animation: dropdown-pop-in 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-toast-pop {
+  animation: toast-pop-in 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-view-pop {
+  animation: view-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.animate-check-pop {
+  animation: check-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.ease-spring {
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
