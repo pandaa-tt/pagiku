@@ -109,9 +109,15 @@ export function Header() {
                   <span className="font-display font-bold text-sm text-on-surface dark:text-white">
                     Pengingat Hari Ini
                   </span>
-                  <span className="text-xs font-medium text-secondary dark:text-sky-300 tabular-nums shrink-0">
-                    {profile.targetDepartureTime} ({departureDelta.label})
-                  </span>
+                  {todayRoutines.length > 0 && (
+                    <span className="text-[11px] font-semibold text-secondary dark:text-sky-300 tabular-nums shrink-0">
+                      {pendingRoutines.length > 0
+                        ? `${pendingRoutines.length} menunggu`
+                        : hasIncompleteRoutines
+                        ? 'Pengingat off'
+                        : 'Selesai semua'}
+                    </span>
+                  )}
                 </div>
 
                 {!profile.dailyReminderEnabled && (
@@ -122,33 +128,56 @@ export function Header() {
 
                 {pendingRoutines.length === 0 ? (
                   <p className="text-xs text-on-surface-variant dark:text-slate-400 py-2">
-                    {hasIncompleteRoutines
+                    {todayRoutines.length === 0
+                      ? 'Belum ada rutinitas terjadwal hari ini.'
+                      : hasIncompleteRoutines
                       ? 'Pengingat dimatikan untuk sisa rutinitas hari ini.'
                       : 'Semua rutinitas hari ini selesai.'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
-                    {pendingRoutines.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setNotifOpen(false);
-                          setOverlay({ type: 'active-session', routineId: item.id });
-                        }}
-                        className="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-800 hover:bg-surface-container dark:hover:bg-slate-700 transition-colors text-left cursor-pointer"
-                      >
-                        <div className="min-w-0 pr-2">
-                          <p className="text-xs font-semibold text-on-surface dark:text-white truncate">
-                            {item.title}
-                          </p>
-                          <p className="text-[11px] text-secondary dark:text-sky-300 tabular-nums">
-                            {item.startTime} · {item.durationMinutes} mnt
-                          </p>
-                        </div>
-                        <Play className="w-4 h-4 text-[#0e5fab] dark:text-[#6ca8f9] shrink-0" />
-                      </button>
-                    ))}
+                    {pendingRoutines.map((item) => {
+                      const itemDelta = formatMinutesDelta(item.startTime, now);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            setOverlay({ type: 'active-session', routineId: item.id });
+                          }}
+                          className="flex items-center justify-between p-2.5 rounded-xl bg-surface-container-low dark:bg-slate-800 hover:bg-surface-container dark:hover:bg-slate-700 transition-colors text-left cursor-pointer"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <p className="text-xs font-semibold text-on-surface dark:text-white truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-secondary dark:text-sky-300 tabular-nums">
+                              {item.startTime} · {item.durationMinutes} mnt ·{' '}
+                              <span
+                                className={
+                                  itemDelta.isPast
+                                    ? 'text-error dark:text-rose-300 font-medium'
+                                    : 'text-tertiary dark:text-emerald-300 font-medium'
+                                }
+                              >
+                                {itemDelta.label}
+                              </span>
+                            </p>
+                          </div>
+                          <Play className="w-4 h-4 text-[#0e5fab] dark:text-[#6ca8f9] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {hasIncompleteRoutines && (
+                  <div className="pt-2 border-t border-surface-container dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-on-surface-variant dark:text-slate-400 tabular-nums">
+                    <span>Target berangkat</span>
+                    <span className="font-semibold text-secondary dark:text-sky-300">
+                      {profile.targetDepartureTime} WIB ({departureDelta.label})
+                    </span>
                   </div>
                 )}
               </div>

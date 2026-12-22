@@ -69,28 +69,47 @@ export function RoutinesView() {
 
   const totalCount = dayRoutines.length;
   const completedCount = dayRoutines.filter((r) => r.completed).length;
-  const pendingCount = totalCount - completedCount;
   const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   const remainingMinutes = dayRoutines
     .filter((r) => !r.completed)
     .reduce((sum, r) => sum + r.durationMinutes, 0);
 
-  const filteredRoutines = useMemo(() => {
+  const scopedRoutines = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return dayRoutines.filter((r) => {
-      const matchesStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'completed' && r.completed) ||
-        (statusFilter === 'pending' && !r.completed);
       const matchesCat = categoryFilter === 'Semua' || r.category === categoryFilter;
       const matchesSearch =
         !q || r.title.toLowerCase().includes(q) || r.category.toLowerCase().includes(q);
-      return matchesStatus && matchesCat && matchesSearch;
+      return matchesCat && matchesSearch;
     });
-  }, [dayRoutines, statusFilter, categoryFilter, searchQuery]);
+  }, [dayRoutines, categoryFilter, searchQuery]);
+
+  const scopedTotalCount = scopedRoutines.length;
+  const scopedCompletedCount = scopedRoutines.filter((r) => r.completed).length;
+  const scopedPendingCount = scopedTotalCount - scopedCompletedCount;
+
+  const filteredRoutines = useMemo(() => {
+    return scopedRoutines.filter((r) => {
+      if (statusFilter === 'completed') return r.completed;
+      if (statusFilter === 'pending') return !r.completed;
+      return true;
+    });
+  }, [scopedRoutines, statusFilter]);
+
+  const hasActiveFilters =
+    categoryFilter !== 'Semua' || statusFilter !== 'all' || searchQuery.trim().length > 0;
 
   const firstPendingRoutine = dayRoutines.find((r) => !r.completed);
   const departureDelta = formatMinutesDelta(profile.targetDepartureTime, now);
+  const nextUpcomingRoutine = useMemo(() => {
+    if (!isToday) return undefined;
+    return dayRoutines.find(
+      (r) => !r.completed && formatMinutesDelta(r.startTime, now).diffMinutes >= 0
+    );
+  }, [dayRoutines, isToday, now]);
+  const nextRoutineDelta = nextUpcomingRoutine
+    ? formatMinutesDelta(nextUpcomingRoutine.startTime, now)
+    : undefined;
 
   return (
     <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-6 pt-4 sm:pt-5 pb-36 md:pb-12">
@@ -248,6 +267,11 @@ export function RoutinesView() {
               targetDepartureTime={profile.targetDepartureTime}
               dayMode={dayMode}
               departureLabel={isToday ? departureDelta.label : undefined}
+              nextRoutineInfo={
+                nextUpcomingRoutine && nextRoutineDelta
+                  ? `${nextUpcomingRoutine.title} (${nextUpcomingRoutine.startTime} · ${nextRoutineDelta.label})`
+                  : undefined
+              }
             />
           </div>
 
@@ -259,7 +283,7 @@ export function RoutinesView() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari rutinitas..."
+                placeholder="Cari rutinitas atau kategori..."
                 className="w-full h-11 pl-11 pr-11 rounded-2xl bg-white dark:bg-slate-900 text-on-surface dark:text-white text-[14px] shadow-xs focus:outline-none focus:ring-2 focus:ring-[#6ca8f9]/50 transition-all placeholder:text-outline dark:placeholder:text-slate-400"
               />
               {searchQuery.length > 0 && (
@@ -278,9 +302,9 @@ export function RoutinesView() {
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
               {(
                 [
-                  { id: 'all', label: 'Semua', count: totalCount },
-                  { id: 'pending', label: 'Belum', count: pendingCount },
-                  { id: 'completed', label: 'Selesai', count: completedCount },
+                  { id: 'all', label: 'Semua', count: scopedTotalCount },
+                  { id: 'pending', label: 'Belum', count: scopedPendingCount },
+                  { id: 'completed', label: 'Selesai', count: scopedCompletedCount },
                 ] as const
               ).map((tab) => {
                 const active = statusFilter === tab.id;
@@ -306,11 +330,29 @@ export function RoutinesView() {
           {/* Routine Cards List */}
           <div className="flex flex-col gap-3">
             {filteredRoutines.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-10 px-4 text-center bg-white/80 dark:bg-slate-900/70 rounded-3xl">
-                <Search className="w-7 h-7 text-outline dark:text-slate-400 mb-2" />
+              <div className="flex flex-col items-center justify-center py-10 px-4 text-center bg-white/80 dark:bg-slate-900/70 rounded-3xl gap-2">
+                <Search className="w-7 h-7 text-outline dark:text-slate-400" />
                 <h3 className="font-display font-bold text-[16px] text-on-surface dark:text-white">
                   Tidak ada rutinitas
                 </h3>
+                <p className="text-xs text-on-surface-variant dark:text-slate-400 max-w-xs">
+                  {hasActiveFilters
+                    ? 'Tidak ada jadwal yang cocok dengan filter atau pencarian saat ini.'
+                    : 'Tambahkan rutinitas untuk mulai menyusun jadwal hari ini.'}
+                </p>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryFilter('Semua');
+                      setStatusFilter('all');
+                      setSearchQuery('');
+                    }}
+                    className="mt-1 px-4 h-9 rounded-xl bg-surface-container-low dark:bg-slate-800 text-[#0e5fab] dark:text-[#6ca8f9] text-xs font-semibold hover:bg-primary-fixed/40 active:scale-95 transition-all cursor-pointer"
+                  >
+                    Reset Filter
+                  </button>
+                )}
               </div>
             ) : (
               filteredRoutines.map((routine) => {
@@ -517,6 +559,11 @@ export function RoutinesView() {
             targetDepartureTime={profile.targetDepartureTime}
             dayMode={dayMode}
             departureLabel={isToday ? departureDelta.label : undefined}
+            nextRoutineInfo={
+              nextUpcomingRoutine && nextRoutineDelta
+                ? `${nextUpcomingRoutine.title} (${nextUpcomingRoutine.startTime} · ${nextRoutineDelta.label})`
+                : undefined
+            }
           />
 
           <button
@@ -597,6 +644,7 @@ function DailyProgressCard({
   targetDepartureTime,
   dayMode,
   departureLabel,
+  nextRoutineInfo,
 }: {
   completedCount: number;
   totalCount: number;
@@ -605,36 +653,47 @@ function DailyProgressCard({
   targetDepartureTime: string;
   dayMode: 'today' | 'past' | 'future';
   departureLabel?: string;
+  nextRoutineInfo?: string;
 }) {
+  const allDone = totalCount > 0 && completedCount === totalCount;
   const subtitle =
     dayMode === 'past'
       ? 'Hari sudah lewat · Mode riwayat'
       : dayMode === 'future'
       ? 'Jadwal mendatang · Pratinjau'
-      : `Target ${targetDepartureTime}${departureLabel ? ` · ${departureLabel}` : ''}${
+      : totalCount === 0
+      ? 'Belum ada rutinitas terjadwal hari ini'
+      : allDone
+      ? `Semua selesai · Target berangkat ${targetDepartureTime} WIB`
+      : `Target berangkat ${targetDepartureTime}${departureLabel ? ` · ${departureLabel}` : ''}${
           remainingMinutes > 0 ? ` · Sisa ${remainingMinutes} mnt` : ''
         }`;
 
   const headline =
     dayMode === 'future'
       ? `${totalCount} Terjadwal`
-      : dayMode === 'past'
-      ? `${completedCount}/${totalCount} Selesai`
+      : totalCount === 0 && dayMode === 'today'
+      ? 'Belum Ada Jadwal'
       : `${completedCount}/${totalCount} Selesai`;
 
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-[0_4px_16px_rgba(70,115,180,0.08)] dark:shadow-none flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-2">
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           <span className="text-[12px] font-medium text-secondary dark:text-sky-300 tabular-nums">
             {subtitle}
           </span>
           <h3 className="font-display text-[20px] font-bold text-on-surface dark:text-white mt-0.5 tabular-nums">
             {headline}
           </h3>
+          {nextRoutineInfo && !allDone && (
+            <span className="text-[11px] font-medium text-on-surface-variant dark:text-slate-400 mt-0.5 truncate tabular-nums">
+              Berikutnya: {nextRoutineInfo}
+            </span>
+          )}
         </div>
-        {dayMode !== 'future' && (
-          <span className="font-display text-[18px] font-extrabold text-tertiary dark:text-emerald-300 tabular-nums">
+        {dayMode !== 'future' && totalCount > 0 && (
+          <span className="font-display text-[18px] font-extrabold text-tertiary dark:text-emerald-300 tabular-nums shrink-0">
             {percentage}%
           </span>
         )}
@@ -643,7 +702,7 @@ function DailyProgressCard({
       <div className="w-full h-2.5 rounded-full bg-surface-container-high dark:bg-slate-800 overflow-hidden">
         <div
           className="h-full bg-tertiary-container rounded-full transition-all duration-500 ease-out"
-          style={{ width: `${dayMode === 'future' ? 0 : percentage}%` }}
+          style={{ width: `${dayMode === 'future' || totalCount === 0 ? 0 : percentage}%` }}
         />
       </div>
     </div>

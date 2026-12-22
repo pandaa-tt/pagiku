@@ -17,6 +17,7 @@ import { ALARM_SOUNDS, CATEGORY_OPTIONS } from '../data/initialData';
 import { RoutineCategory, Subtask } from '../types/pagiku';
 import { playGentleChime } from '../utils/audio';
 import { AppIcon } from './AppIcon';
+import { DurationControl } from './DurationControl';
 import { ReactSelect } from './ReactSelect';
 import { ReactTimeStepper } from './ReactTimePicker';
 import { UserAvatar } from './UserAvatar';
@@ -26,7 +27,6 @@ interface RoutineFormViewProps {
 }
 
 const DAY_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
-const DURATION_PRESETS = [10, 15, 25, 45];
 
 export function RoutineFormView({ routineId }: RoutineFormViewProps) {
   const { routines, profile, addRoutine, updateRoutine, deleteRoutine, setOverlay } =
@@ -290,53 +290,14 @@ export function RoutineFormView({ routineId }: RoutineFormViewProps) {
             </div>
 
             {/* 4. Duration Estimator */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="font-display text-[15px] font-semibold text-on-surface dark:text-white">
-                  Durasi
-                </span>
-                <span className="font-display text-[15px] text-[#0e5fab] dark:text-[#6ca8f9] font-bold tabular-nums">
-                  {duration} mnt
-                </span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2">
-                {DURATION_PRESETS.map((val) => {
-                  const selected = duration === val;
-                  return (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setDuration(val)}
-                      className={`py-2.5 px-1 rounded-xl text-center text-[13px] active:scale-95 transition-all duration-300 ease-spring cursor-pointer whitespace-nowrap min-h-[42px] ${
-                        selected
-                          ? 'bg-[#0e5fab] dark:bg-[#6ca8f9] text-white dark:text-slate-950 font-bold scale-[1.03] shadow-sm'
-                          : 'bg-surface-container-low dark:bg-slate-800 text-on-surface dark:text-slate-200'
-                      }`}
-                    >
-                      {val}m
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-1 flex flex-col gap-1">
-                <input
-                  type="range"
-                  min={0}
-                  max={60}
-                  step={1}
-                  value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value))}
-                  aria-label="Slider durasi menit"
-                  className="w-full h-2 bg-surface-container-low dark:bg-slate-800 rounded-lg cursor-pointer accent-[#0e5fab]"
-                />
-                <div className="flex justify-between text-[11px] text-on-surface-variant dark:text-slate-400 px-1 tabular-nums">
-                  <span>0m</span>
-                  <span>30m</span>
-                  <span>60m</span>
-                </div>
-              </div>
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+              <DurationControl
+                value={duration}
+                onChange={setDuration}
+                label="Durasi"
+                ariaLabel="Slider durasi menit"
+                surface="card"
+              />
             </div>
 
             {/* 5. Repeat Days */}

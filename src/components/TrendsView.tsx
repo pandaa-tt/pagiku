@@ -9,6 +9,7 @@ import {
   Flame,
   Heart,
   ListChecks,
+  RotateCcw,
 } from 'lucide-react';
 import { usePagiku } from '../context/PagikuContext';
 import {
@@ -97,6 +98,15 @@ export function TrendsView() {
     weekData[0];
 
   const isViewingCurrentWeek = weekDates.some((d) => d.iso === todayISO);
+  const weekRangeLabel = useMemo(() => {
+    const first = parseISODate(weekDates[0].iso);
+    const last = parseISODate(weekDates[6].iso);
+    const sameMonth = first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear();
+    if (sameMonth) {
+      return `${first.getDate()}–${last.getDate()} ${formatMonthYear(first.getFullYear(), first.getMonth())}`;
+    }
+    return `${formatShortDateLabel(first)} – ${formatShortDateLabel(last)}`;
+  }, [weekDates]);
 
   // Calendar grid & monthly summaries
   const monthPrefix = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-`;
@@ -257,7 +267,9 @@ export function TrendsView() {
                 </span>
               ) : (
                 <span className="text-[12px] font-semibold text-secondary dark:text-sky-300 tabular-nums shrink-0">
-                  {completedToday}/{totalToday} hari ini
+                  {totalToday === 0
+                    ? 'Belum ada jadwal hari ini'
+                    : `${completedToday}/${totalToday} hari ini`}
                 </span>
               )}
             </div>
@@ -266,22 +278,35 @@ export function TrendsView() {
           {/* Weekly Bar Chart */}
           <section className="rounded-3xl bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-[0_6px_20px_rgba(70,115,180,0.08)] dark:shadow-none flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <h3 className="font-display text-[17px] text-on-surface dark:text-white font-bold">
-                  Grafik Mingguan
-                </h3>
-                {!isViewingCurrentWeek && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChartWeekAnchorISO(todayISO);
-                      setSelectedBarISO(todayISO);
-                    }}
-                    className="px-2.5 py-1 rounded-lg bg-primary-fixed/60 dark:bg-sky-900/40 text-[#0e5fab] dark:text-[#6ca8f9] text-[11px] font-semibold active:scale-95 transition-transform cursor-pointer"
-                  >
-                    Minggu Ini
-                  </button>
-                )}
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-display text-[17px] text-on-surface dark:text-white font-bold">
+                    Grafik Mingguan
+                  </h3>
+                  {isViewingCurrentWeek && (
+                    <span className="text-[11px] font-semibold text-tertiary dark:text-emerald-300">
+                      · Minggu ini
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[12px] font-medium text-on-surface-variant dark:text-slate-400 tabular-nums">
+                    {weekRangeLabel}
+                  </span>
+                  {!isViewingCurrentWeek && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChartWeekAnchorISO(todayISO);
+                        setSelectedBarISO(todayISO);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-primary-fixed/60 dark:bg-sky-900/40 text-[#0e5fab] dark:text-[#6ca8f9] text-[11px] font-semibold active:scale-95 transition-transform cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Ke Minggu Ini</span>
+                    </button>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -381,7 +406,11 @@ export function TrendsView() {
                 </p>
                 <p className="text-[12px] text-on-surface-variant dark:text-slate-400 tabular-nums">
                   {selectedDayData.summary.status === 'upcoming'
-                    ? `${selectedDayData.summary.totalCount} jadwal mendatang`
+                    ? selectedDayData.summary.totalCount === 0
+                      ? 'Belum ada jadwal di hari ini'
+                      : `${selectedDayData.summary.totalCount} rutinitas dijadwalkan (belum berlangsung)`
+                    : selectedDayData.summary.totalCount === 0
+                    ? 'Tidak ada rutinitas terjadwal'
                     : `${selectedDayData.summary.completedCount}/${selectedDayData.summary.totalCount} selesai (${selectedDayData.summary.rate ?? 0}%)`}
                 </p>
               </div>
@@ -455,9 +484,10 @@ export function TrendsView() {
                   <button
                     type="button"
                     onClick={resetMonthToToday}
-                    className="px-2.5 py-1 rounded-lg bg-primary-fixed/60 dark:bg-sky-900/40 text-[#0e5fab] dark:text-[#6ca8f9] text-[11px] font-semibold active:scale-95 transition-transform cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-fixed/60 dark:bg-sky-900/40 text-[#0e5fab] dark:text-[#6ca8f9] text-[11px] font-semibold active:scale-95 transition-transform cursor-pointer"
                   >
-                    Bulan Ini
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Ke Bulan Ini</span>
                   </button>
                 )}
               </div>
@@ -560,7 +590,11 @@ export function TrendsView() {
                 </span>
                 <span className="text-[#0e5fab] dark:text-[#6ca8f9] font-medium tabular-nums">
                   {selectedCalSummary.status === 'upcoming'
-                    ? `${selectedCalSummary.totalCount} rutinitas terjadwal`
+                    ? selectedCalSummary.totalCount === 0
+                      ? 'Belum ada jadwal di hari ini'
+                      : `${selectedCalSummary.totalCount} rutinitas dijadwalkan`
+                    : selectedCalSummary.totalCount === 0
+                    ? 'Tidak ada rutinitas terjadwal'
                     : `${selectedCalSummary.completedCount}/${selectedCalSummary.totalCount} selesai`}
                 </span>
               </div>

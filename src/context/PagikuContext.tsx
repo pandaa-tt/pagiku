@@ -75,6 +75,8 @@ interface PagikuContextValue {
     title: string;
     description?: string;
     category: 'kuliah' | 'olahraga' | 'weekend' | 'custom';
+    customCategoryLabel?: string;
+    scheduleTag?: 'Setiap Hari' | 'Sen–Jum' | 'Sab–Min';
     targetReadyTime: string;
     steps?: {
       title: string;
@@ -90,6 +92,8 @@ interface PagikuContextValue {
       title: string;
       description?: string;
       category: 'kuliah' | 'olahraga' | 'weekend' | 'custom';
+      customCategoryLabel?: string;
+      scheduleTag?: 'Setiap Hari' | 'Sen–Jum' | 'Sab–Min';
       targetReadyTime: string;
       steps: {
         title: string;
@@ -849,9 +853,10 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
       }
 
       const baseDays =
-        tpl.category === 'kuliah'
+        tpl.category === 'kuliah' || (tpl.category === 'custom' && tpl.secondaryTag === 'Sen–Jum')
           ? [true, true, true, true, true, false, false]
-          : tpl.category === 'weekend'
+          : tpl.category === 'weekend' ||
+            (tpl.category === 'custom' && tpl.secondaryTag === 'Sab–Min')
           ? [false, false, false, false, false, true, true]
           : [true, true, true, true, true, true, true];
 
@@ -1001,6 +1006,8 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
     title: string;
     description?: string;
     category: 'kuliah' | 'olahraga' | 'weekend' | 'custom';
+    customCategoryLabel?: string;
+    scheduleTag?: 'Setiap Hari' | 'Sen–Jum' | 'Sab–Min';
     targetReadyTime: string;
     steps?: {
       title: string;
@@ -1019,33 +1026,38 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
             { title: 'Siapkan Tas', durationMinutes: 10, startTime: '05:50' },
           ];
     const totalDuration = stepList.reduce((sum, s) => sum + s.durationMinutes, 0);
-    const normalizedCat = data.category === 'custom' ? 'kuliah' : data.category;
-    const mappedSteps = buildMappedSteps(normalizedCat, stepList);
+    const cat = data.category;
+    const mappedSteps = buildMappedSteps(cat, stepList);
 
     const badgeMap = {
       kuliah: 'Hari Kuliah',
       olahraga: 'Olahraga',
       weekend: 'Akhir Pekan',
+      custom: data.customCategoryLabel?.trim() || 'Kustom',
     } as const;
     const dayTagMap = {
       kuliah: 'Sen–Jum',
       olahraga: 'Setiap Hari',
       weekend: 'Sab–Min',
+      custom: data.scheduleTag || 'Setiap Hari',
     } as const;
 
     const newTemplate: MorningTemplate = {
       id: `tpl-custom-${Date.now()}`,
       title: data.title.trim() || 'Jadwal Kustom',
-      subtitle: dayTagMap[normalizedCat],
+      subtitle: dayTagMap[cat],
       description: data.description?.trim() || 'Template jadwal pagi buatan sendiri.',
-      category: normalizedCat,
-      badgeLabel: badgeMap[normalizedCat],
-      secondaryTag: dayTagMap[normalizedCat],
+      category: cat,
+      badgeLabel: badgeMap[cat],
+      secondaryTag: dayTagMap[cat],
+      ...(cat === 'custom' ? { customCategoryLabel: badgeMap.custom } : {}),
       icon:
-        normalizedCat === 'olahraga'
+        cat === 'olahraga'
           ? 'directions_run'
-          : normalizedCat === 'weekend'
+          : cat === 'weekend'
           ? 'coffee'
+          : cat === 'custom'
+          ? 'edit_calendar'
           : 'school',
       totalDurationMinutes: totalDuration,
       targetReadyTime: formatTargetReady(data.targetReadyTime),
@@ -1063,6 +1075,8 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
       title: string;
       description?: string;
       category: 'kuliah' | 'olahraga' | 'weekend' | 'custom';
+      customCategoryLabel?: string;
+      scheduleTag?: 'Setiap Hari' | 'Sen–Jum' | 'Sab–Min';
       targetReadyTime: string;
       steps: {
         title: string;
@@ -1074,19 +1088,21 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
     },
     syncActiveToRoutines = false
   ) => {
-    const normalizedCat = data.category === 'custom' ? 'kuliah' : data.category;
+    const cat = data.category;
     const totalDuration = data.steps.reduce((sum, s) => sum + s.durationMinutes, 0);
-    const mappedSteps = buildMappedSteps(normalizedCat, data.steps);
+    const mappedSteps = buildMappedSteps(cat, data.steps);
 
     const badgeMap = {
       kuliah: 'Hari Kuliah',
       olahraga: 'Olahraga',
       weekend: 'Akhir Pekan',
+      custom: data.customCategoryLabel?.trim() || 'Kustom',
     } as const;
     const dayTagMap = {
       kuliah: 'Sen–Jum',
       olahraga: 'Setiap Hari',
       weekend: 'Sab–Min',
+      custom: data.scheduleTag || 'Setiap Hari',
     } as const;
 
     const existingTpl = templates.find((t) => t.id === templateId);
@@ -1096,15 +1112,18 @@ export function PagikuProvider({ children }: { children: React.ReactNode }) {
       ...existingTpl,
       title: data.title.trim() || existingTpl.title,
       description: data.description?.trim() || existingTpl.description,
-      category: normalizedCat,
-      badgeLabel: badgeMap[normalizedCat],
-      subtitle: dayTagMap[normalizedCat],
-      secondaryTag: dayTagMap[normalizedCat],
+      category: cat,
+      badgeLabel: badgeMap[cat],
+      subtitle: dayTagMap[cat],
+      secondaryTag: dayTagMap[cat],
+      customCategoryLabel: cat === 'custom' ? badgeMap.custom : undefined,
       icon:
-        normalizedCat === 'olahraga'
+        cat === 'olahraga'
           ? 'directions_run'
-          : normalizedCat === 'weekend'
+          : cat === 'weekend'
           ? 'coffee'
+          : cat === 'custom'
+          ? 'edit_calendar'
           : 'school',
       totalDurationMinutes: totalDuration,
       targetReadyTime: formatTargetReady(data.targetReadyTime),

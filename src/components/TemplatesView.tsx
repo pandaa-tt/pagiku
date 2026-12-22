@@ -19,10 +19,12 @@ import {
 } from '../types/pagiku';
 import { getDayOfWeekIndex, parseISODate } from '../utils/date';
 import { AppIcon } from './AppIcon';
+import { DurationControl } from './DurationControl';
 import { ReactSelect } from './ReactSelect';
 import { ReactTimeField } from './ReactTimePicker';
 
-type FilterCategory = 'all' | 'kuliah' | 'olahraga' | 'weekend';
+type FilterCategory = 'all' | 'kuliah' | 'olahraga' | 'weekend' | 'custom';
+type ScheduleTag = 'Setiap Hari' | 'Sen–Jum' | 'Sab–Min';
 
 interface DraftTemplateStep {
   title: string;
@@ -36,7 +38,10 @@ const TEMPLATE_CATEGORY_OPTIONS: { value: TemplateCategory; label: string }[] = 
   { value: 'kuliah', label: 'Hari Kuliah' },
   { value: 'olahraga', label: 'Olahraga' },
   { value: 'weekend', label: 'Akhir Pekan' },
+  { value: 'custom', label: 'Kustom' },
 ];
+
+const CUSTOM_SCHEDULE_OPTIONS: ScheduleTag[] = ['Setiap Hari', 'Sen–Jum', 'Sab–Min'];
 
 const ROUTINE_CATEGORY_OPTIONS: { value: RoutineCategory; label: string }[] = [
   { value: 'Ibadah', label: 'Ibadah' },
@@ -46,71 +51,6 @@ const ROUTINE_CATEGORY_OPTIONS: { value: RoutineCategory; label: string }[] = [
   { value: 'Olahraga', label: 'Olahraga' },
   { value: 'Lainnya', label: 'Lainnya' },
 ];
-
-const DURATION_PRESETS = [10, 15, 25, 45];
-
-function DurationControl({
-  value,
-  onChange,
-  label = 'Durasi',
-  ariaLabel = 'Slider durasi menit',
-}: {
-  value: number;
-  onChange: (next: number) => void;
-  label?: string;
-  ariaLabel?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-semibold text-on-surface-variant dark:text-slate-300">
-          {label}
-        </span>
-        <span className="font-display text-[13px] font-bold text-[#0e5fab] dark:text-[#6ca8f9] tabular-nums">
-          {value === 0 ? 'Tanpa Timer (0 mnt)' : `${value} mnt`}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-4 gap-2">
-        {DURATION_PRESETS.map((preset) => {
-          const selected = value === preset;
-          return (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => onChange(preset)}
-              className={`py-2 px-1 rounded-xl text-center text-[13px] active:scale-95 transition-all duration-300 ease-spring cursor-pointer whitespace-nowrap min-h-[38px] tabular-nums ${
-                selected
-                  ? 'bg-[#0e5fab] dark:bg-[#6ca8f9] text-white dark:text-slate-950 font-bold scale-[1.03] shadow-sm'
-                  : 'bg-white dark:bg-slate-900 text-on-surface dark:text-slate-200 font-medium hover:bg-primary-fixed/30 dark:hover:bg-slate-700'
-              }`}
-            >
-              {preset}m
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="pt-0.5 flex flex-col gap-1">
-        <input
-          type="range"
-          min={0}
-          max={60}
-          step={1}
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          aria-label={ariaLabel}
-          className="w-full h-2 bg-white dark:bg-slate-900 rounded-lg cursor-pointer accent-[#0e5fab] dark:accent-[#6ca8f9]"
-        />
-        <div className="flex justify-between text-[11px] text-on-surface-variant dark:text-slate-400 px-0.5 tabular-nums">
-          <span>0m</span>
-          <span>30m</span>
-          <span>60m</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function computeSuggestedNextStart(steps: DraftTemplateStep[]): string {
   if (steps.length === 0) return '05:00';
@@ -129,7 +69,7 @@ function computeSuggestedNextStart(steps: DraftTemplateStep[]): string {
 
 function getDefaultStepCategory(tplCategory: TemplateCategory): RoutineCategory {
   if (tplCategory === 'olahraga') return 'Olahraga';
-  if (tplCategory === 'weekend') return 'Lainnya';
+  if (tplCategory === 'weekend' || tplCategory === 'custom') return 'Lainnya';
   return 'Kuliah';
 }
 
@@ -169,6 +109,9 @@ export function TemplatesView() {
   const [draftDescription, setDraftDescription] = useState('');
   const [draftCategory, setDraftCategory] =
     useState<TemplateCategory>('kuliah');
+  const [draftCustomCategoryLabel, setDraftCustomCategoryLabel] = useState('');
+  const [draftScheduleTag, setDraftScheduleTag] =
+    useState<ScheduleTag>('Setiap Hari');
   const [isFlexibleTarget, setIsFlexibleTarget] = useState(false);
   const [draftTargetTime, setDraftTargetTime] = useState('07:30');
   const [draftSteps, setDraftSteps] = useState<DraftTemplateStep[]>([]);
@@ -206,6 +149,8 @@ export function TemplatesView() {
     setDraftTitle('');
     setDraftDescription('');
     setDraftCategory('kuliah');
+    setDraftCustomCategoryLabel('');
+    setDraftScheduleTag('Setiap Hari');
     setIsFlexibleTarget(false);
     setDraftTargetTime('07:30');
     setDraftSteps(initialSteps);
@@ -219,8 +164,7 @@ export function TemplatesView() {
   };
 
   const openEditModal = (tpl: MorningTemplate) => {
-    const normalizedCat: TemplateCategory =
-      tpl.category === 'custom' ? 'kuliah' : tpl.category;
+    const normalizedCat: TemplateCategory = tpl.category;
     const mappedSteps: DraftTemplateStep[] = tpl.steps.map((s) => ({
       title: s.title,
       startTime: s.startTime,
@@ -229,10 +173,21 @@ export function TemplatesView() {
       ...(s.subtasks ? { subtasks: [...s.subtasks] } : {}),
     }));
 
+    const resolvedScheduleTag: ScheduleTag =
+      tpl.secondaryTag === 'Sen–Jum' || tpl.secondaryTag === 'Sab–Min'
+        ? tpl.secondaryTag
+        : 'Setiap Hari';
+
     setEditingTemplateId(tpl.id);
     setDraftTitle(tpl.title);
     setDraftDescription(tpl.description);
     setDraftCategory(normalizedCat);
+    setDraftCustomCategoryLabel(
+      normalizedCat === 'custom'
+        ? tpl.customCategoryLabel || tpl.badgeLabel || ''
+        : ''
+    );
+    setDraftScheduleTag(resolvedScheduleTag);
     setIsFlexibleTarget(tpl.targetReadyTime === 'Fleksibel');
     setDraftTargetTime(normalizeTimeValue(tpl.targetReadyTime));
     setDraftSteps(mappedSteps);
@@ -316,6 +271,11 @@ export function TemplatesView() {
 
     const targetReadyValue = isFlexibleTarget ? 'Fleksibel' : draftTargetTime;
 
+    const customLabel =
+      draftCategory === 'custom'
+        ? draftCustomCategoryLabel.trim() || 'Kustom'
+        : undefined;
+
     if (editingTemplateId) {
       updateTemplate(
         editingTemplateId,
@@ -323,6 +283,8 @@ export function TemplatesView() {
           title: cleanTitle,
           description: draftDescription,
           category: draftCategory,
+          customCategoryLabel: customLabel,
+          scheduleTag: draftCategory === 'custom' ? draftScheduleTag : undefined,
           targetReadyTime: targetReadyValue,
           steps: cleanedSteps,
         },
@@ -333,6 +295,8 @@ export function TemplatesView() {
         title: cleanTitle,
         description: draftDescription,
         category: draftCategory,
+        customCategoryLabel: customLabel,
+        scheduleTag: draftCategory === 'custom' ? draftScheduleTag : undefined,
         targetReadyTime: targetReadyValue,
         steps: cleanedSteps,
       });
@@ -374,6 +338,7 @@ export function TemplatesView() {
             { id: 'kuliah', label: 'Hari Kuliah' },
             { id: 'olahraga', label: 'Olahraga' },
             { id: 'weekend', label: 'Akhir Pekan' },
+            { id: 'custom', label: 'Kustom' },
           ] as const
         ).map((tab) => {
           const active = filter === tab.id;
@@ -425,6 +390,8 @@ export function TemplatesView() {
                 ? 'bg-tertiary-fixed/40 dark:bg-emerald-900/40 text-tertiary dark:text-emerald-300'
                 : tpl.category === 'weekend'
                 ? 'bg-secondary-container/40 dark:bg-slate-800 text-secondary dark:text-sky-300'
+                : tpl.category === 'custom'
+                ? 'bg-secondary-fixed/75 dark:bg-sky-900/50 text-[#0e5fab] dark:text-sky-200'
                 : 'bg-primary-container/25 dark:bg-sky-900/40 text-[#0e5fab] dark:text-[#6ca8f9]';
 
             return (
@@ -832,6 +799,53 @@ export function TemplatesView() {
                 </p>
               )}
 
+              {draftCategory === 'custom' && (
+                <div className="rounded-2xl bg-surface-container-low/80 dark:bg-slate-800/70 p-3.5 flex flex-col gap-3">
+                  <div>
+                    <label
+                      htmlFor="custom-template-category-input"
+                      className="text-[12px] text-on-surface-variant dark:text-slate-300 font-semibold mb-1 block"
+                    >
+                      Nama Kategori Kustom
+                    </label>
+                    <input
+                      id="custom-template-category-input"
+                      type="text"
+                      maxLength={24}
+                      value={draftCustomCategoryLabel}
+                      onChange={(e) => setDraftCustomCategoryLabel(e.target.value)}
+                      placeholder="Contoh: Ujian, Kerja Pagi, Liburan..."
+                      className="w-full h-10 px-3.5 rounded-xl bg-white dark:bg-slate-900 text-on-surface dark:text-white text-[13px] focus:outline-none focus:ring-2 focus:ring-[#6ca8f9]"
+                    />
+                  </div>
+
+                  <div>
+                    <span className="text-[12px] text-on-surface-variant dark:text-slate-300 font-semibold mb-1.5 block">
+                      Hari Berlaku
+                    </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {CUSTOM_SCHEDULE_OPTIONS.map((tag) => {
+                        const selected = draftScheduleTag === tag;
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => setDraftScheduleTag(tag)}
+                            className={`h-9 px-2 rounded-xl text-[12px] font-semibold transition-all duration-300 ease-spring active:scale-95 cursor-pointer whitespace-nowrap ${
+                              selected
+                                ? 'bg-[#0e5fab] dark:bg-[#6ca8f9] text-white dark:text-slate-950 shadow-xs'
+                                : 'bg-white dark:bg-slate-900 text-on-surface-variant dark:text-slate-300 hover:bg-primary-fixed/30'
+                            }`}
+                          >
+                            {tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Editable Steps Builder */}
               <div className="flex flex-col gap-2.5 pt-1">
                 <div className="flex items-center justify-between">
@@ -996,6 +1010,7 @@ export function TemplatesView() {
                                 }
                                 label="Durasi Langkah"
                                 ariaLabel={`Slider durasi langkah ${idx + 1}`}
+                                surface="nested"
                               />
 
                               <div className="flex justify-end pt-0.5">
@@ -1071,6 +1086,7 @@ export function TemplatesView() {
                     onChange={setStepDurationInput}
                     label="Durasi Langkah"
                     ariaLabel="Slider durasi langkah baru"
+                    surface="nested"
                   />
 
                   <button

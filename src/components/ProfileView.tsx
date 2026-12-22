@@ -240,7 +240,7 @@ export function ProfileView() {
             <button
               type="button"
               onClick={openWelcomePreview}
-              className="mt-3 min-h-[44px] px-4 rounded-xl inline-flex items-center justify-center text-xs font-semibold text-[#0e5fab] dark:text-[#6ca8f9] hover:bg-surface-container-low dark:hover:bg-slate-800 active:scale-95 transition-all duration-300 ease-spring cursor-pointer"
+              className="mt-4 w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-surface-container-low dark:bg-slate-800 border border-outline-variant/45 dark:border-slate-700 inline-flex items-center justify-center text-[13px] font-semibold text-[#0e5fab] dark:text-[#6ca8f9] hover:bg-primary-fixed/40 dark:hover:bg-slate-700 shadow-xs active:scale-95 transition-all duration-300 ease-spring cursor-pointer"
             >
               Buka Layar Sambutan
             </button>
@@ -265,11 +265,11 @@ export function ProfileView() {
                 <Sun className="w-5 h-5 text-[#0e5fab] shrink-0" />
                 <div className="flex flex-col">
                   <span className="text-[13px] font-bold text-[#161c22]">Terang</span>
-                  <span className="text-[11px] text-secondary">Ice White</span>
+                  <span className="text-[11px] text-secondary">Putih Cerah</span>
                 </div>
               </button>
 
-              {/* Slate Navy */}
+              {/* Tema Gelap */}
               <button
                 type="button"
                 onClick={() => handleSelectTheme('slate-navy')}
@@ -282,7 +282,7 @@ export function ProfileView() {
                 <Moon className="w-5 h-5 text-sky-300 shrink-0" />
                 <div className="flex flex-col">
                   <span className="text-[13px] font-bold text-white">Gelap</span>
-                  <span className="text-[11px] text-slate-300">Slate Navy</span>
+                  <span className="text-[11px] text-slate-300">Biru Gelap</span>
                 </div>
               </button>
             </div>

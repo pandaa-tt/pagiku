@@ -66,6 +66,7 @@ export interface MorningTemplate {
   targetReadyTime: string;
   steps: TemplateStep[];
   isCustom?: boolean;
+  customCategoryLabel?: string;
 }
 
 export interface UserProfile {
