@@ -13,14 +13,8 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'favicon.ico',
-          'apple-touch-icon.png',
-          'icon.svg',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
+        injectRegister: 'script',
+        includeAssets: [],
         manifest: {
           id: './',
           name: 'Pagiku — Jadwal Pagi Mahasiswa',
@@ -28,12 +22,15 @@ export default defineConfig(() => {
           description:
             'Aplikasi rutinitas pagi mahasiswa untuk mengatur jadwal persiapan sebelum kuliah.',
           lang: 'id',
+          dir: 'ltr',
           theme_color: '#0e5fab',
           background_color: '#eaf3ff',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
           orientation: 'portrait',
           start_url: './',
           scope: './',
+          prefer_related_applications: false,
           categories: ['productivity', 'lifestyle', 'education'],
           icons: [
             {
@@ -55,11 +52,40 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: 'Daftar Rutinitas',
+              short_name: 'Rutinitas',
+              description: 'Buka jadwal rutinitas pagi hari ini',
+              url: './',
+              icons: [{ src: './pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,woff,woff2}'],
+          globIgnores: ['**/assets/aistudio/**', 'src/assets/**', '**/node_modules/**'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
+          runtimeCaching: [
+            {
+              urlPattern: ({ request }) =>
+                request.destination === 'document' ||
+                request.destination === 'script' ||
+                request.destination === 'style' ||
+                request.destination === 'image',
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'pagiku-runtime-cache',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+              },
+            },
+          ],
         },
         devOptions: {
           enabled: true,
