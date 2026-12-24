@@ -1,5 +1,6 @@
 import { BottomNav } from './components/BottomNav';
 import { Header } from './components/Header';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProfileView } from './components/ProfileView';
 import { RoutineFormView } from './components/RoutineFormView';
 import { RoutinesView } from './components/RoutinesView';
@@ -65,6 +66,7 @@ function PagikuShell() {
         {activeTab === 'profil' && <ProfileView />}
       </main>
       <BottomNav />
+      <OfflineIndicator />
       <ToastBanner />
     </div>
   );

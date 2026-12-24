@@ -22,6 +22,7 @@ import { usePagiku } from '../context/PagikuContext';
 import { ALARM_SOUNDS } from '../data/initialData';
 import { playGentleChime, triggerHaptic } from '../utils/audio';
 import { compressAvatarImage } from '../utils/image';
+import { PWAInstallButton } from './PWAInstallButton';
 import { ReactTimeStepper } from './ReactTimePicker';
 import { UserAvatar } from './UserAvatar';
 
@@ -237,13 +238,16 @@ export function ProfileView() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={openWelcomePreview}
-              className="mt-4 w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-surface-container-low dark:bg-slate-800 border border-outline-variant/45 dark:border-slate-700 inline-flex items-center justify-center text-[13px] font-semibold text-[#0e5fab] dark:text-[#6ca8f9] hover:bg-primary-fixed/40 dark:hover:bg-slate-700 shadow-xs active:scale-95 transition-all duration-300 ease-spring cursor-pointer"
-            >
-              Buka Layar Sambutan
-            </button>
+            <div className="mt-4 w-full flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={openWelcomePreview}
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-surface-container-low dark:bg-slate-800 border border-outline-variant/45 dark:border-slate-700 inline-flex items-center justify-center text-[13px] font-semibold text-[#0e5fab] dark:text-[#6ca8f9] hover:bg-primary-fixed/40 dark:hover:bg-slate-700 shadow-xs active:scale-95 transition-all duration-300 ease-spring cursor-pointer"
+              >
+                Buka Layar Sambutan
+              </button>
+              <PWAInstallButton />
+            </div>
           </div>
 
           {/* Tampilan & Tema */}
